@@ -19,6 +19,7 @@
 import { onceDefined } from "@shared/onceDefined";
 import electron, { app, BrowserWindowConstructorOptions, Menu } from "electron";
 import { dirname, join } from "path";
+import { existsSync } from "original-fs";
 
 import { RendererSettings } from "./settings";
 import { patchTrayMenu } from "./trayMenu";
@@ -30,7 +31,7 @@ console.log("[Vencord] Starting up...");
 const injectorPath = require.main!.filename;
 
 // Original Discord app.asar name
-const asarName = require.main!.path.endsWith("app.asar") ? "_app.asar" : "app.asar";
+const asarName = existsSync(join(dirname(injectorPath), "..", "_app.asar")) ? "_app.asar" : "app.asar";
 
 // Original Discord app.asar
 const asarPath = join(dirname(injectorPath), "..", asarName);
@@ -134,7 +135,7 @@ if (!IS_VANILLA) {
         s.set("DANGEROUS_ENABLE_DEVTOOLS_ONLY_ENABLE_IF_YOU_KNOW_WHAT_YOURE_DOING", true);
     });
 
-    process.env.DATA_DIR = join(app.getPath("userData"), "..", "Vencord");
+    process.env.DATA_DIR = join(app.getPath("userData"), "..", "NexusData");
 
     if (settings.disableBackgroundOptimization !== false) {
         app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
