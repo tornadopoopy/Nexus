@@ -24,6 +24,8 @@ function Credits() {
             <Heading className={Margins.top20}>License</Heading>
             <Paragraph>Nexus retains Vencord's GNU General Public License, version 3 or later, and upstream copyright notices.</Paragraph>
             <Paragraph><Link href="https://www.gnu.org/licenses/gpl-3.0.html">Read the GPL-3.0 license</Link></Paragraph>
+            <Heading className={Margins.top20}>AI assistance</Heading>
+            <Paragraph>This was made with ChatGPT, so you can uninstall if you're not an AI fan!</Paragraph>
         </SettingsTab>
     );
 }
