@@ -43,6 +43,9 @@ let win: Window;
 
 // probably should make this less cursed at some point
 window.VencordNative = {
+    customPlugins: {
+        importSource: async () => { throw new Error("Desktop only"); },
+    },
     themes: {
         uploadTheme: (fileName: string, fileData: string) => DataStore.set(fileName, fileData, themeStore),
         deleteTheme: (fileName: string) => DataStore.del(fileName, themeStore),
