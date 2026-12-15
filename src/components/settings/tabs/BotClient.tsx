@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import { Card } from "@components/Card";
+import { NexusBotIcon } from "@components/Icons";
 import { Heading } from "@components/Heading";
 import { Link } from "@components/Link";
 import { Margins } from "@components/margins";
@@ -16,13 +17,22 @@ const packages = [
 function BotClient() {
     return (
         <SettingsTab>
-            <Heading className={Margins.bottom8}>Nexus Bot Client</Heading>
+            <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "24px 20px", borderRadius: 12, background: "linear-gradient(120deg, #39265c, #211b35)", color: "#fff", marginBottom: 16 }}>
+                <NexusBotIcon width={48} height={48} />
+                <div><h2 style={{ fontSize: 24, fontWeight: 700 }}>Nexus Bot Client</h2><span>Windows · Version 1.0.0</span></div>
+            </div>
             <Paragraph className={Margins.bottom20}>Download the separate bot client for Windows. These links open GitHub downloads; nothing is installed automatically.</Paragraph>
             {packages.map(([name, description, file]) => (
                 <Card key={file} className={Margins.bottom8}>
-                    <Heading>{name}</Heading>
-                    <Paragraph>{description}</Paragraph>
-                    <Paragraph><Link href={release + "/download/v1.0.0/" + file}>Download .exe</Link></Paragraph>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, padding: 16 }}>
+                        <div style={{ flex: "1 1 200px" }}>
+                            <Heading className={Margins.bottom8}>{name}</Heading>
+                            <Paragraph>{description}</Paragraph>
+                        </div>
+                        <a href={release + "/download/v1.0.0/" + file} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#7250ba", color: "#fff", borderRadius: 6, padding: "10px 16px", fontWeight: 600, textDecoration: "none" }}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>Download .exe
+                        </a>
+                    </div>
                 </Card>
             ))}
             <Paragraph><Link href={release}>All releases and newer versions</Link></Paragraph>
