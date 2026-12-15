@@ -775,3 +775,14 @@ export function HistoryIcon(props: IconProps) {
         </Icon>
     );
 }
+
+export function NexusBotIcon(props: IconProps) {
+    return (
+        <Icon {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="4" y="7" width="16" height="14" rx="4" />
+            <path d="M12 3v4M1 12v4M23 12v4M9 17h6" />
+            <circle cx="9" cy="12" r="1" fill="currentColor" />
+            <circle cx="15" cy="12" r="1" fill="currentColor" />
+        </Icon>
+    );
+}
