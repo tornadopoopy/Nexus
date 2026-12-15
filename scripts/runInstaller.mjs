@@ -17,90 +17,40 @@
 */
 
 import "./checkNodeVersion.js";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync, unlinkSync, rmdirSync } from "node:fs";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { execFileSync } from "child_process";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { dirname, join } from "path";
-import { Readable } from "stream";
-import { finished } from "stream/promises";
-import { fileURLToPath } from "url";
-
-const BASE_URL = "https://github.com/Vencord/Installer/releases/latest/download/";
-
-const BASE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FILE_DIR = join(BASE_DIR, "dist", "Installer");
-const ETAG_FILE = join(FILE_DIR, "etag.txt");
-
-function getFilename() {
-    switch (process.platform) {
-        case "win32":
-            return "VencordInstallerCli.exe";
-        case "darwin":
-            return "VencordInstallerCli-darwin";
-        case "linux":
-            return "VencordInstallerCli-linux";
-        default:
-            throw new Error("Unsupported platform: " + process.platform);
-    }
-}
-
-async function ensureBinary() {
-    const filename = getFilename();
-    console.log("Downloading " + filename);
-
-    mkdirSync(FILE_DIR, { recursive: true });
-
-    const outputFile = join(FILE_DIR, filename);
-
-    const etag = existsSync(outputFile) && existsSync(ETAG_FILE)
-        ? readFileSync(ETAG_FILE, "utf-8")
-        : null;
-
-    const res = await fetch(BASE_URL + filename, {
-        headers: {
-            "User-Agent": "Vencord (https://github.com/Vendicated/Vencord)",
-            "If-None-Match": etag
+if (process.platform !== "win32" || !process.env.LOCALAPPDATA) throw Error("Nexus installer supports Windows Canary only.");
+const root = join(process.env.LOCALAPPDATA, "DiscordCanary");
+if (!existsSync(root) || realpathSync(root).toLowerCase() !== resolve(root).toLowerCase()) throw Error("Canary installation not found or redirected.");
+const args = process.argv.slice(process.argv.indexOf("--") + 1);
+const uninstall = args.includes("--uninstall");
+if (!uninstall && !args.includes("--install")) throw Error("Use pnpm inject or pnpm uninject.");
+const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
+const patcher = join(dist, "patcher.js");
+if (!uninstall && !existsSync(patcher)) throw Error("Run pnpm build first.");
+const versions = readdirSync(root).filter(v => /^app-\d+(\.\d+)+$/.test(v));
+let changed = 0;
+for (const version of versions) {
+    const resources = join(root, version, "resources");
+    if (!existsSync(resources) || realpathSync(resources).toLowerCase() !== resolve(resources).toLowerCase()) continue;
+    const appDir = join(resources, "app");
+    const marker = join(appDir, ".nexus-owned");
+    if (existsSync(appDir)) {
+        if (realpathSync(appDir).toLowerCase() !== resolve(appDir).toLowerCase() || !existsSync(marker) || readFileSync(marker,"utf8") !== "Nexus Canary") continue;
+        if (uninstall) {
+            for (const name of ["index.js","package.json",".nexus-owned"]) if (existsSync(join(appDir,name))) unlinkSync(join(appDir,name));
+            if (!readdirSync(appDir).length) rmdirSync(appDir);
+            changed++;
         }
-    });
-
-    if (res.status === 304) {
-        console.log("Up to date, not redownloading!");
-        return outputFile;
+        continue;
     }
-    if (!res.ok)
-        throw new Error(`Failed to download installer: ${res.status} ${res.statusText}`);
-
-    writeFileSync(ETAG_FILE, res.headers.get("etag"));
-
-    const body = Readable.fromWeb(res.body);
-    await finished(body.pipe(createWriteStream(outputFile, {
-        mode: 0o755,
-        autoClose: true
-    })));
-
-    console.log("Finished downloading!");
-
-    return outputFile;
+    if (uninstall || !existsSync(join(resources,"app.asar")) || existsSync(join(resources,"_app.asar"))) continue;
+    mkdirSync(appDir);
+    writeFileSync(marker,"Nexus Canary",{flag:"wx"});
+    writeFileSync(join(appDir,"package.json"),JSON.stringify({name:"nexus-canary",main:"index.js"}),{flag:"wx"});
+    writeFileSync(join(appDir,"index.js"),'process.env.DISABLE_UPDATER_AUTO_PATCHING="1"; require('+JSON.stringify(patcher)+');',{flag:"wx"});
+    changed++;
 }
-
-
-
-const installerBin = await ensureBinary();
-
-console.log("Now running Installer...");
-
-const argStart = process.argv.indexOf("--");
-const args = argStart === -1 ? [] : process.argv.slice(argStart + 1);
-
-try {
-    execFileSync(installerBin, args, {
-        stdio: "inherit",
-        env: {
-            ...process.env,
-            VENCORD_USER_DATA_DIR: BASE_DIR,
-            VENCORD_DEV_INSTALL: "1"
-        }
-    });
-} catch {
-    console.error("Something went wrong. Please check the logs above.");
-}
+console.log("Nexus Canary: "+changed+" installation(s) changed. Restart Canary. Existing third-party patches were skipped.");
