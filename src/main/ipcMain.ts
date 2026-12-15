@@ -22,11 +22,11 @@ import "./settings";
 
 import { debounce } from "@shared/debounce";
 import { IpcEvents } from "@shared/IpcEvents";
-import { BrowserWindow, ipcMain, nativeTheme, shell, systemPreferences } from "electron";
+import { BrowserWindow, dialog, ipcMain, nativeTheme, shell, systemPreferences } from "electron";
 import { FSWatcher, mkdirSync, readFileSync, watch, writeFileSync } from "fs";
-import { open, readdir, readFile } from "fs/promises";
+import { open, readdir, readFile, stat, mkdir, writeFile } from "fs/promises";
 import { release } from "os";
-import { join } from "path";
+import { basename, join } from "path";
 
 import { registerCspIpcHandlers } from "./csp/manager";
 import { getThemeInfo, stripBOM, UserThemeHeader } from "./themes";
@@ -39,6 +39,38 @@ const RENDERER_CSS_PATH = join(__dirname, IS_VESKTOP ? "vencordDesktopRenderer.c
 mkdirSync(THEMES_DIR, { recursive: true });
 
 registerCspIpcHandlers();
+
+ipcMain.handle(IpcEvents.IMPORT_CUSTOM_PLUGIN, async () => {
+    if (!IS_DISCORD_DESKTOP) throw new Error("Nexus desktop only");
+    const root = join(__dirname, "..");
+    await stat(join(root, "src", "plugins"));
+    const selection = await dialog.showOpenDialog({
+        title: "Import trusted Nexus plugin source",
+        properties: ["openFile"],
+        filters: [{ name: "TypeScript plugin", extensions: ["ts", "tsx"] }]
+    });
+    if (selection.canceled || !selection.filePaths[0]) return null;
+    const file = selection.filePaths[0];
+    const name = basename(file);
+    if (!/^[A-Za-z][A-Za-z0-9_-]*\.tsx?$/.test(name) || /^index\.tsx?$/.test(name))
+        throw new Error("Use a unique plugin filename such as MyPlugin.ts");
+    const info = await stat(file);
+    if (!info.isFile() || info.size > 512 * 1024) throw new Error("Plugin must be a file under 512 KiB");
+    const source = await readFile(file, "utf8");
+    const confirmation = await dialog.showMessageBox({
+        type: "warning",
+        buttons: ["Cancel", "Import source"],
+        defaultId: 0,
+        cancelId: 0,
+        message: "Only import code you have reviewed and trust.",
+        detail: "Plugins can access your Discord session and execute code when rebuilt, even before enabling them. This copies source only; it does not build or run it."
+    });
+    if (confirmation.response !== 1) return null;
+    const folder = join(root, "src", "userplugins");
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, name), source, { flag: "wx" });
+    return name;
+});
 
 function readCss() {
     return readFile(QUICK_CSS_PATH, "utf-8").catch(() => "");
