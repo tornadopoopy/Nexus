@@ -61,4 +61,18 @@ for (const version of versions) {
     renameSync(original, backup);
     changed++;
 }
+// Preserve the original icon and only replace it with an explicitly supplied Nexus asset.
+const icon = join(root, "app.ico");
+const iconBackup = join(root, "app.ico.nexus-backup");
+const nexusIcon = join(dirname(fileURLToPath(import.meta.url)), "..", "assets", "nexus.ico");
+if (uninstall && existsSync(iconBackup)) {
+    renameSync(iconBackup, icon);
+} else if (!uninstall && existsSync(nexusIcon) && existsSync(icon)) {
+    const data = readFileSync(nexusIcon);
+    if (data.length < 22 || data.readUInt32LE(0) !== 0x00010000) throw Error("Invalid Nexus icon.");
+    if (!existsSync(iconBackup)) writeFileSync(iconBackup, readFileSync(icon), { flag: "wx" });
+    writeFileSync(icon, data);
+} else if (!uninstall && !existsSync(nexusIcon)) {
+    console.log("Optional Nexus icon not found at assets/nexus.ico; leaving Canary icon unchanged.");
+}
 console.log("Nexus Canary: "+changed+" installation(s) changed. Restart Canary. Existing third-party patches were skipped.");
