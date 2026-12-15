@@ -20,6 +20,7 @@ import { definePluginSettings } from "@api/Settings";
 import { BackupRestoreIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PluginsIcon, UpdaterIcon } from "@components/Icons";
 import { BackupAndRestoreTab, CloudTab, PatchHelperTab, PluginsTab, ThemesTab, UpdaterTab, VencordTab } from "@components/settings/tabs";
 import CreditsTab from "@components/settings/tabs/Credits";
+import BotClientTab from "@components/settings/tabs/BotClient";
 import { Devs } from "@utils/constants";
 import { isTruthy } from "@utils/guards";
 import definePlugin, { IconProps, OptionType } from "@utils/types";
@@ -213,6 +214,12 @@ export default definePlugin({
                 title: "Patch Helper",
                 Component: PatchHelperTab,
                 Icon: PatchHelperIcon
+            }),
+            buildEntry({
+                key: "nexus_bot_client",
+                title: "Bot Client",
+                Component: BotClientTab,
+                Icon: MainSettingsIcon
             }),
             buildEntry({
                 key: "nexus_credits",
