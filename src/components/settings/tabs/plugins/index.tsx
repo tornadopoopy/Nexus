@@ -119,6 +119,30 @@ function ExcludedPluginsList({ search }: { search: string; }) {
     );
 }
 
+function CustomPluginImport() {
+    const [status, setStatus] = useState("");
+    const [busy, setBusy] = useState(false);
+    if (!IS_DISCORD_DESKTOP) return null;
+    return (
+        <Card className={Margins.top16}>
+            <Heading tag="h4">Custom Plugins</Heading>
+            <Paragraph>Import a trusted single-file Vencord-compatible TypeScript plugin. Review its source first. Rebuild Nexus manually to load it; imported code is not sandboxed.</Paragraph>
+            <Button disabled={busy} onClick={async () => {
+                setBusy(true);
+                try {
+                    const name = await VencordNative.customPlugins.importSource();
+                    setStatus(name ? "Imported " + name + ". Close Canary, run pnpm build in Nexus, then reopen Canary." : "Import cancelled.");
+                } catch (e) {
+                    setStatus(String(e));
+                } finally {
+                    setBusy(false);
+                }
+            }}>Import Plugin</Button>
+            {status && <Paragraph>{status}</Paragraph>}
+        </Card>
+    );
+}
+
 function PluginSettings() {
     const settings = useSettings();
     const changeRef = useRef<ChangeList<string>>(null);
@@ -262,6 +286,7 @@ function PluginSettings() {
         <SettingsTab>
             <ReloadRequiredCard required={changes.hasChanges} />
 
+            <CustomPluginImport />
             <UIElementsButton />
 
             <Heading tag="h4" className={classes(Margins.top20, Margins.bottom8)}>

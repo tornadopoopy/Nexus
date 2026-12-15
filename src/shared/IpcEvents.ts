@@ -19,6 +19,7 @@
 export const enum IpcEvents {
     INIT_FILE_WATCHERS = "VencordInitFileWatchers",
 
+    IMPORT_CUSTOM_PLUGIN = "NexusImportCustomPlugin",
     OPEN_QUICKCSS = "VencordOpenQuickCss",
     GET_QUICK_CSS = "VencordGetQuickCss",
     SET_QUICK_CSS = "VencordSetQuickCss",

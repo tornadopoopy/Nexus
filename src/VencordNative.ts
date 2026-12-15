@@ -32,6 +32,9 @@ for (const [plugin, methods] of Object.entries(pluginIpcMap)) {
 }
 
 export default {
+    customPlugins: {
+        importSource: () => invoke<string | null>(IpcEvents.IMPORT_CUSTOM_PLUGIN),
+    },
     themes: {
         uploadTheme: async (fileName: string, fileData: string): Promise<void> => {
             throw new Error("uploadTheme is WEB only");
