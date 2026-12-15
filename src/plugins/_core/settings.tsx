@@ -17,7 +17,7 @@
 */
 
 import { definePluginSettings } from "@api/Settings";
-import { BackupRestoreIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PluginsIcon, UpdaterIcon } from "@components/Icons";
+import { BackupRestoreIcon, CloudIcon, InfoIcon, NexusBotIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PluginsIcon, UpdaterIcon } from "@components/Icons";
 import { BackupAndRestoreTab, CloudTab, PatchHelperTab, PluginsTab, ThemesTab, UpdaterTab, VencordTab } from "@components/settings/tabs";
 import CreditsTab from "@components/settings/tabs/Credits";
 import BotClientTab from "@components/settings/tabs/BotClient";
@@ -219,13 +219,13 @@ export default definePlugin({
                 key: "nexus_bot_client",
                 title: "Bot Client",
                 Component: BotClientTab,
-                Icon: MainSettingsIcon
+                Icon: NexusBotIcon
             }),
             buildEntry({
                 key: "nexus_credits",
                 title: "Credits",
                 Component: CreditsTab,
-                Icon: MainSettingsIcon
+                Icon: InfoIcon
             }),
             ...this.customEntries.map(buildEntry),
         ].filter(isTruthy);
