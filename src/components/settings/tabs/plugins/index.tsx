@@ -124,9 +124,12 @@ function CustomPluginImport() {
     const [busy, setBusy] = useState(false);
     if (!IS_DISCORD_DESKTOP) return null;
     return (
-        <Card className={Margins.top16}>
+        <Card className={classes(Margins.top16, cl("custom-import"))}>
             <Heading tag="h4">Custom Plugins</Heading>
-            <Paragraph>Import a trusted single-file Vencord-compatible TypeScript plugin. Review its source first. Rebuild Nexus manually to load it; imported code is not sandboxed.</Paragraph>
+            <Paragraph>Extend Nexus with your own plugins.</Paragraph>
+            <div className={cl("custom-upload")}>
+            <Heading tag="h4">Choose a plugin file</Heading>
+            <Paragraph>TypeScript (.ts or .tsx)</Paragraph>
             <Button disabled={busy} onClick={async () => {
                 setBusy(true);
                 try {
@@ -137,7 +140,9 @@ function CustomPluginImport() {
                 } finally {
                     setBusy(false);
                 }
-            }}>Import Plugin</Button>
+            }}>Browse files</Button>
+            </div>
+            <Paragraph className={cl("custom-note")}>Only import reviewed, trusted code. Plugins are not sandboxed. A manual rebuild is required.</Paragraph>
             {status && <Paragraph>{status}</Paragraph>}
         </Card>
     );
