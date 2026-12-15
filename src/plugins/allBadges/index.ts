@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import { addProfileBadge, removeProfileBadge, ProfileBadge } from "@api/Badges";
-import definePlugin from "@utils/types";
-import { UserStore } from "@webpack/common";
+import { definePluginSettings } from "@api/Settings";
+import definePlugin, { OptionType } from "@utils/types";
+import { UserStore, React, openModal, Modal } from "@webpack/common";
 
 const previews: ProfileBadge[] = [
     [
@@ -73,15 +74,73 @@ const previews: ProfileBadge[] = [
     shouldShow: ({ userId }) => userId === UserStore.getCurrentUser()?.id
 }));
 
+const settings = definePluginSettings({
+    layout: { type: OptionType.STRING, description: "Local badge layout", default: "" }
+});
+
+function getLayout(): { order: string[]; hidden: string[] } {
+    const ids = previews.map(b => b.id);
+    try {
+        const saved = JSON.parse(settings.store.layout || "{}");
+        const order = Array.isArray(saved.order) ? [...new Set<string>(saved.order.filter((id: string) => ids.includes(id)))] : [];
+        return { order: [...order, ...ids.filter(id => !order.includes(id))], hidden: Array.isArray(saved.hidden) ? saved.hidden.filter((id: string) => ids.includes(id)) : [] };
+    } catch {
+        return { order: ids, hidden: [] };
+    }
+}
+
+const group: ProfileBadge = {
+    id: "nexus_preview_group",
+    shouldShow: ({ userId }) => userId === UserStore.getCurrentUser()?.id,
+    getBadges() {
+        const { order, hidden } = getLayout();
+        return order.filter(id => !hidden.includes(id)).map(id => previews.find(b => b.id === id)!);
+    }
+};
+
+function openEditor() {
+    openModal(props => React.createElement(Modal, { ...props, title: "Customize Nexus preview badges" }, React.createElement(Editor)));
+}
+
+function Editor() {
+    const [layout, setLayout] = React.useState(getLayout);
+    const save = (next: ReturnType<typeof getLayout>) => {
+        settings.store.layout = JSON.stringify(next);
+        setLayout(next);
+    };
+    return React.createElement("div", { style: { padding: 20, display: "grid", gap: 8 } },
+        React.createElement("p", null, "Local previews only. Reopen your profile to refresh."),
+        ...layout.order.map((id, i) => {
+            const badge = previews.find(b => b.id === id)!;
+            const move = (delta: number) => {
+                const order = [...layout.order];
+                [order[i], order[i + delta]] = [order[i + delta], order[i]];
+                save({ ...layout, order });
+            };
+            return React.createElement("div", { key: id, style: { display: "flex", alignItems: "center", gap: 10 } },
+                React.createElement("img", { src: badge.iconSrc, width: 24, height: 24 }),
+                React.createElement("span", { style: { flex: 1 } }, badge.name),
+                React.createElement("button", { disabled: i === 0, onClick: () => move(-1) }, "↑"),
+                React.createElement("button", { disabled: i === layout.order.length - 1, onClick: () => move(1) }, "↓"),
+                React.createElement("button", { onClick: () => save({ ...layout, hidden: layout.hidden.includes(id) ? layout.hidden.filter(x => x !== id) : [...layout.hidden, id] }) }, layout.hidden.includes(id) ? "Show" : "Hide")
+            );
+        }),
+        React.createElement("button", { onClick: () => save({ order: previews.map(b => b.id), hidden: [] }) }, "Reset")
+    );
+}
+
 export default definePlugin({
     name: "AllBadges",
     description: "Preview classic Discord badges on your own profile locally. Does not grant badges or privileges.",
     authors: [{ name: "Nexus contributors", id: 0n }],
     dependencies: ["BadgeAPI"],
+    settings,
+    settingsAboutComponent: () => React.createElement("button", { onClick: openEditor }, "Customize preview badges"),
     start() {
-        for (const badge of previews) addProfileBadge(badge);
+        for (const badge of previews) badge.onClick = openEditor;
+        addProfileBadge(group);
     },
     stop() {
-        for (const badge of previews) removeProfileBadge(badge);
+        removeProfileBadge(group);
     }
 });
