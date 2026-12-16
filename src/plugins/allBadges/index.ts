@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import { addProfileBadge, removeProfileBadge, ProfileBadge } from "@api/Badges";
 import definePlugin from "@utils/types";
-import { UserStore, React } from "@webpack/common";
+import { UserStore } from "@webpack/common";
 
 const previews: ProfileBadge[] = [
     [
@@ -73,33 +73,25 @@ const previews: ProfileBadge[] = [
     shouldShow: ({ userId }) => userId === UserStore.getCurrentUser()?.id
 }));
 
-// One custom badge component prevents the native badge count limit from
-// counting each local preview separately.
-const group: ProfileBadge = {
-    id: "nexus_preview_group",
-    key: "Nexus preview badges",
-    shouldShow: ({ userId }) => userId === UserStore.getCurrentUser()?.id,
-    component: () => React.createElement("div", {
-        style: { display: "flex", flexWrap: "wrap", gap: 4, width: 180, maxWidth: "100%", alignItems: "center" },
-        "aria-label": "Nexus local preview badges"
-    }, ...previews.map(badge => React.createElement("img", {
-        key: badge.id,
-        src: badge.iconSrc,
-        alt: badge.description,
-        title: badge.description,
-        style: { width: 22, height: 22, objectFit: "contain", flexShrink: 0 }
-    })))
-};
-
 export default definePlugin({
     name: "AllBadges",
-    description: "Display classic Discord badge previews in a wrapping grid on your own profile. Local only; no privileges granted.",
+    description: "Display classic Discord badge previews without the native six-badge limit on your own profile. Local only; no privileges granted.",
     authors: [{ name: "Nexus contributors", id: 0n }],
     dependencies: ["BadgeAPI"],
+    patches: [{
+        find: "overflowCount:",
+        replacement: [
+            { match: /Math\.max\((\i)\.length-6,0\)/, replace: "$self.hasPreviews($1)?0:dependencies: ["BadgeAPI"]," },
+            { match: /\[(\i)\.slice\(0,6\)\]/, replace: "[$self.hasPreviews($1)?$1:$1.slice(0,6)]" }
+        ]
+    }],
+    hasPreviews(badges: ProfileBadge[]) {
+        return badges.some(b => b.id.startsWith("nexus_preview_"));
+    },
     start() {
-        addProfileBadge(group);
+        for (const badge of previews) addProfileBadge(badge);
     },
     stop() {
-        removeProfileBadge(group);
+        for (const badge of previews) removeProfileBadge(badge);
     }
 });
