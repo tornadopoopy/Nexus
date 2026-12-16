@@ -81,7 +81,7 @@ export default definePlugin({
     patches: [{
         find: "overflowCount:",
         replacement: [
-            { match: /Math\.max\((\i)\.length-6,0\)/, replace: "$self.hasPreviews($1)?0:dependencies: ["BadgeAPI"]," },
+            { match: /Math\.max\((\i)\.length-6,0\)/, replace: "$self.hasPreviews($1)?0:Math.max($1.length-6,0)" },
             { match: /\[(\i)\.slice\(0,6\)\]/, replace: "[$self.hasPreviews($1)?$1:$1.slice(0,6)]" }
         ]
     }],
